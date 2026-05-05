@@ -1,0 +1,97 @@
+---
+title: "lexical"
+author: "Michael"
+date: "2026-04-30"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(tidyverse)
+library(lme4)
+
+cucaracha = read_csv("C:\\Users\\micha\\Downloads\\Ling525 Project\\Cucaracha.csv")
+calabazo = read_csv("C:\\Users\\micha\\Downloads\\Ling525 Project\\Calabazo_lex.csv")
+```
+```{r}
+# For each dataset
+
+
+
+
+calabazo = filter(calabazo, Question == 'calabazo')
+
+# For each dataset
+nrow(calabazo)
+nrow(cucaracha)
+
+table(calabazo$Value)
+table(cucaracha$Value)
+```
+```{r}
+# Drop NAs and create cohort
+calabazo <- calabazo %>% filter(!is.na(Birthyear))
+
+calabazo$Cohort <- cut(calabazo$Birthyear,
+                       breaks = c(1900, 1940, 1960, 1980, 2010),
+                       labels = c("pre-1940", "1940-1959", "1960-1979", "1980+"))
+
+# Proportion table
+prop.table(table(calabazo$Cohort, calabazo$Value), margin = 1)
+
+# Plot
+calabazo_props <- calabazo %>%
+  filter(!is.na(Cohort)) %>%
+  group_by(Cohort, Value) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(Cohort) %>%
+  mutate(prop = n / sum(n))
+
+ggplot(calabazo_props, aes(x = Cohort, y = prop, fill = Value)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Calabazo Realization by Birth Cohort",
+       x = "Birth Cohort", y = "Proportion", fill = "Form") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r}
+# Clean and create binary
+cucaracha <- cucaracha %>% filter(!is.na(Birthyear))
+cucaracha$Value_bin <- ifelse(cucaracha$Value == "k'uuruch", 1, 0)
+
+# Cohort variable
+cucaracha$Cohort <- cut(cucaracha$Birthyear,
+                        breaks = c(1900, 1940, 1960, 1980, 2010),
+                        labels = c("pre-1940", "1940-1959", "1960-1979", "1980+"))
+
+# Logistic regression
+model_cucaracha <- glm(Value_bin ~ Birthyear,
+                       data = cucaracha,
+                       family = binomial)
+summary(model_cucaracha)
+
+# Proportion table
+prop.table(table(cucaracha$Cohort, cucaracha$Value), margin = 1)
+```
+```{r}
+cucaracha_props <- cucaracha %>%
+  filter(!is.na(Cohort)) %>%
+  group_by(Cohort, Value) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(Cohort) %>%
+  mutate(prop = n / sum(n))
+
+ggplot(cucaracha_props, aes(x = Cohort, y = prop, fill = Value)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Cucaracha Realization by Birth Cohort",
+       x = "Birth Cohort", y = "Proportion", fill = "Form") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+

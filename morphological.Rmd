@@ -1,0 +1,123 @@
+---
+title: "morphological"
+author: "Michael"
+date: "2026-04-30"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+```{r}
+library(tidyverse)
+library(lme4)
+```
+
+
+```{r}
+aspect = read_csv("C:\\Users\\micha\\Downloads\\Ling525 Project\\aspect.csv")
+set_a = read_csv("C:\\Users\\micha\\Downloads\\Ling525 Project\\SetA1PL.csv")
+
+set_a = set_a[!is.na(set_a$Birthyear), ]
+aspect = aspect[!is.na(aspect$Birthyear),]
+```
+
+```{r}
+range(set_a$Birthyear, na.rm = TRUE)
+table(set_a$Cohort, useNA = "always")
+```
+
+
+```{r}
+aspect$Value_bin = ifelse(aspect$Value == "PROG", 1, 0)
+
+model_prog = glm(Value_bin ~ Birthyear,
+                  data = aspect,
+                  family = binomial)
+summary(model_prog)
+```
+
+```{r}
+library(ggplot2)
+
+# Create birth year cohort bins
+aspect$Cohort <- cut(aspect$Birthyear,
+                     breaks = c(1920, 1940, 1960, 1980, 2000, 20),
+                     labels = c("1920-1939", "1940-1959", "1960-1979", "1980-1999", "2000-2010"))
+
+# Calculate proportions per cohort
+aspect_props <- aspect %>%
+  group_by(Cohort, Value) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(Cohort) %>%
+  mutate(prop = n / sum(n))
+
+# Plot
+ggplot(aspect_props, aes(x = Cohort, y = prop, fill = Value)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Progressive vs Imperfective by Birth Cohort",
+       x = "Birth Cohort", y = "Proportion", fill = "Realization") +
+  theme_minimal()
+```
+```{r}
+# Just get proportions by cohort descriptively
+set_a$Cohort <- cut(set_a$Birthyear,
+                    breaks = c(1920, 1940, 1960, 1980, 2000, 2020),
+                    labels = c("1920-1939", "1940-1959", "1960-1979", "1980-1999", "2000+"))
+
+table(set_a$Cohort, set_a$Value)
+prop.table(table(set_a$Cohort, set_a$Value), margin = 1)
+```
+```{r}
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+
+# Create cohort variable
+set_a$Cohort <- cut(set_a$Birthyear,
+                    breaks = c(1920, 1940, 1960, 1980, 2000, 2020),
+                    labels = c("1920-1939", "1940-1959", "1960-1979", "1980-1999", "2000+"))
+
+# Calculate proportions
+set_a_props <- set_a %>%
+  group_by(Cohort, Value) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(Cohort) %>%
+  mutate(prop = n / sum(n))
+
+# Plot
+ggplot(set_a_props, aes(x = Cohort, y = prop, fill = Value)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Set A 1pl Pronoun Realization by Birth Cohort",
+       x = "Birth Cohort", y = "Proportion", fill = "Form") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+```{r}
+table(set_a$Question)
+
+prop.table(table(set_a$Question, set_a$Value), margin = 1)
+```
+
+```{r}
+set_a_context <- set_a %>%
+  group_by(Question, Value) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(Question) %>%
+  mutate(prop = n / sum(n))
+
+ggplot(set_a_context, aes(x = Question, y = prop, fill = Value)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  scale_y_continuous(labels = scales::percent) +
+  scale_x_discrete(labels = c("Intransitive", "Trans. progressive", 
+                               "Trans. stative", "Possessive")) +
+  labs(title = "Set A 1pl Pronoun by Grammatical Context",
+       x = "Context", y = "Proportion", fill = "Form") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+

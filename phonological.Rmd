@@ -1,0 +1,60 @@
+---
+title: "phonological_questions"
+author: "Michael"
+date: "2026-04-30"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+```{r}
+library(lme4)
+library(tidyverse)
+```
+```{r}
+k_coda = read_csv("C:\\Users\\micha\\Downloads\\Ling525 Project\\k'_coda.csv")
+b_coda = read_csv("C:\\Users\\micha\\Downloads\\Ling525 Project\\B_Coda.csv")
+```
+
+```{r}
+k_coda$Value_bin <- ifelse(k_coda$Value == "weak", 1, 0)
+
+
+k_model <- glmer(Value_bin ~ Birthyear + (1|Speaker_ID),
+               data = k_coda,
+               family = binomial)
+summary(k_model)
+```
+```{r}
+k_model <- glm(Value_bin ~ Birthyear,
+                    data = k_coda,
+                    family = binomial)
+summary(k_model)
+```
+```{r}
+k_weak = k_coda[k_coda$Value == "weak",]
+hist(k_weak$Birthyear, breaks = 10,
+     main = "Birthyear distribution of weak realizations of k'")
+
+
+```
+```{r}
+b_weak = b_coda[b_coda$Value == "weak",]
+hist(b_weak$Birthyear, breaks = 10,
+     main = "Birthyear distribution of weak realizations of b'")
+```
+
+```{r}
+b_coda$Value_bin = ifelse(b_coda$Value == "weak", 1, 0)
+b_model = glm(Value_bin ~ Birthyear,
+              data = b_coda, family = binomial)
+
+summary(b_model)
+```
+
+
+
+
